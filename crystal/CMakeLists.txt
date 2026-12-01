@@ -8,8 +8,9 @@ find_package(glfw3 REQUIRED)
 find_package(OpenGL REQUIRED)
 
 add_executable(Crystallize
-    main.cpp
+    src/main.cpp
     src/glad.c
+    src/patterns.cpp
 )
 target_compile_definitions(Crystallize PRIVATE PATTERN_DIR="${CMAKE_SOURCE_DIR}/patterns")
 target_include_directories(Crystallize PRIVATE include)
