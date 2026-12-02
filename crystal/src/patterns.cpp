@@ -1,18 +1,14 @@
 #include "patterns.h"
-#include <filesystem>
-#include <fstream>
-#include <iostream>
 
-namespace fs = std::filesystem;
-void loadPatterns(){
-    fs::path dir(PATTERN_DIR);
-    if (!fs::exists(dir)){
-        std::cerr<<"Pattern directory not found: "<<dir<<"\n";
-        return;
+CrystalPattern makePattern(CrystalType t){
+    switch(t){
+        case CrystalType::Monocrystal:
+        //sharpness, attachProb, kinkBoost, nucleationRate, nucleationTheta
+            return{t, 4.0f, 0.35f, 3.0f, 0.0f, 0.0f};
+        case CrystalType::Hopper:
+            return{t, 4.0f, 0.35f, 0.4f, 0.0f, 0.0f};
+        case CrystalType::Star:
+            return{t, 4.0f, 0.35f, 1.0f, 0.02f, 0.785f};
     }
-    for (const auto& entry : fs::directory_iterator(dir)){
-        if(entry.is_regular_file()){
-            std::ifstream file(entry.path());
-        }
-    }
+    return {t, 4.0f, 0.35f, 1.0f, 0.0f, 0.0f}; // Default
 }
