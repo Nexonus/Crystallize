@@ -13,6 +13,7 @@ struct Params{
     float dissolveRate = 0.05f;
     float defectThreshold = 1.15f;
     float defectGain = 4.0f;
+    float crystalDensity = 0.3f;
 };
 
 struct Attach {float weight = 0.0f; int grain = 0;};
@@ -21,11 +22,12 @@ inline Attach attachWeight(const Grid& g, int x, int y, const CrystalPattern& p)
     Attach best;
     int crystalNeighbors = 0;
 
+    int axial = 0;
     for (int dy= -1; dy <= 1; dy++)
         for (int dx = -1; dx <= 1; dx++){
             if (!dx && !dy) continue;
             if (!g.isCrystal(x + dx, y + dy)) continue;
-            crystalNeighbors++;
+            if (dx == 0 || dy == 0) axial++;
 
             const Cell& n = g.at(x + dx, y + dy);
             float theta = g.grains[n.grain - 1].theta;
@@ -34,7 +36,7 @@ inline Attach attachWeight(const Grid& g, int x, int y, const CrystalPattern& p)
             float w = std::pow(align, p.sharpness);
             if (w > best.weight) {best.weight = w; best.grain = n.grain;}
     }
-    best.weight *= 1.0f + p.kinkBoost * (crystalNeighbors - 1);
+    best.weight *= std::pow(p.kinkBoost, (float)(axial - 1));
     return best;
 }
 
@@ -59,6 +61,19 @@ inline void diffuse(Grid& g, float D){
     std::swap(g.cells, g.next);
 }
 
+inline void consume(Grid& g, int x, int y, float amount) {
+    const int dx[4] = {1,-1,0,0}, dy[4] = {0,0,1,-1};
+    int nx[4], ny[4], n = 0;
+    for (int k = 0; k < 4; k++) {
+        int px = x + dx[k], py = y + dy[k];
+        if (g.inBounds(px, py) && g.at(px, py).type == CellType::Liquid) { nx[n] = px; ny[n] = py; n++; }
+    }
+    for (int i = 0; i < n; i++) {
+        Cell& c = g.at(nx[i], ny[i]);
+        c.concentration = std::max(0.f, c.concentration - amount / n);
+    }
+}
+
 inline void step(Grid& g, const CrystalPattern& p, const Params& params, RNG& rng) {
     // Evaporation
     for (auto& c : g.cells)
@@ -80,6 +95,7 @@ inline void step(Grid& g, const CrystalPattern& p, const Params& params, RNG& rn
         if (!rng.chance(probAttach)) continue;
 
         c.type = CellType::Crystal;
+        //consume(g, x, y, params.crystalDensity);
         c.grain = a.grain;
         c.defect = std::clamp((S - params.defectThreshold) * params.defectGain, 0.0f, 1.0f);
         c.concentration = 0.0f;
